@@ -1,22 +1,23 @@
 #include <gtest/gtest.h>
-#include <cstddef>
-#include <vector>
-#include <random>
-#include <algorithm>
 #include "lob/naive/naive_order_book.hpp"
 #include "lob/common/types.hpp"
+#include <NeForce/core/numeric/random/distribution.hpp>
+#include <NeForce/core/numeric/random/mt.hpp>
 
 using lob::naive::NaiveOrderBook;
 using namespace lob;
 
-std::random_device rd;
-std::mt19937_64 rng(rd());
-size_t get(size_t L, size_t R) { return std::uniform_int_distribution<int>(L, R)(rng); }
+namespace {
+    neforce::random_mt rng;
+
+    size_t get(size_t lh, size_t rh) noexcept { return neforce::uniform_int(rng, lh, rh); }
+} // namespace
+
 
 TEST(NaiveOrderBookTest, EmptyAndBestQuotes) {
     NaiveOrderBook book;
-    EXPECT_EQ(book.best_ask(), std::nullopt);
-    EXPECT_EQ(book.best_bid(), std::nullopt);
+    EXPECT_EQ(book.best_ask(), neforce::none);
+    EXPECT_EQ(book.best_bid(), neforce::none);
 
     size_t n = 100;
     Price bask = 10000, bbid = 1;
@@ -28,9 +29,9 @@ TEST(NaiveOrderBookTest, EmptyAndBestQuotes) {
         order.side = lob::Side::Buy;
         order.type = OrderType::Limit;
         book.add_order(order);
-        bbid = std::max(bbid, order.price);
+        bbid = neforce::max(bbid, order.price);
     }
-    EXPECT_EQ(book.best_bid(), bbid);
+    EXPECT_EQ(book.best_bid().value(), bbid);
     for (size_t i = 0; i < n; i++) {
         book.cancel_order(i + 1);
     }
@@ -43,9 +44,9 @@ TEST(NaiveOrderBookTest, EmptyAndBestQuotes) {
         order.side = Side::Sell;
         order.type = OrderType::Limit;
         book.add_order(order);
-        bask = std::min(bask, order.price);
+        bask = neforce::min(bask, order.price);
     }
-    EXPECT_EQ(book.best_ask(), bask);
+    EXPECT_EQ(book.best_ask().value(), bask);
 }
 
 TEST(NaiveOrderBookTest, ExactAndPartialFillAtMakerPrice) {
@@ -64,14 +65,14 @@ TEST(NaiveOrderBookTest, ExactAndPartialFillAtMakerPrice) {
     buy_order.qty = 6;
     buy_order.side = Side::Buy;
     buy_order.type = OrderType::Limit;
-    std::vector<TradeEvent> trades = book.add_order(buy_order);
+    auto trades = book.add_order(buy_order);
 
     ASSERT_EQ(trades.size(), 1u);
     TradeEvent trade = trades[0];
     EXPECT_EQ(trade.price, 100);
     EXPECT_EQ(trade.qty, 6);
     EXPECT_EQ(book.order_count(), 1u);
-    EXPECT_EQ(book.best_ask(), 100);
+    EXPECT_EQ(book.best_ask().value(), 100);
 }
 
 TEST(NaiveOrderBookTest, FifoTimePriority) {
@@ -93,7 +94,7 @@ TEST(NaiveOrderBookTest, FifoTimePriority) {
     buy_order.qty = 7;
     buy_order.side = Side::Buy;
     buy_order.type = OrderType::Limit;
-    std::vector<TradeEvent> trades = book.add_order(buy_order);
+    auto trades = book.add_order(buy_order);
 
     ASSERT_EQ(trades.size(), 2u);
     EXPECT_EQ(trades[0].maker_order_id, 1);
@@ -122,7 +123,7 @@ TEST(NaiveOrderBookTest, MultiLevelSweepAndEmptyLevelCleanup) {
     buy_order.type = OrderType::Limit;
     book.add_order(buy_order);
 
-    EXPECT_EQ(book.best_ask(), std::nullopt);
+    EXPECT_EQ(book.best_ask(), neforce::none);
     EXPECT_EQ(book.order_count(), 0u);
 }
 
@@ -142,11 +143,11 @@ TEST(NaiveOrderBookTest, MarketOrderDoesNotRest) {
     buy_order.qty = 20;
     buy_order.side = Side::Buy;
     buy_order.type = OrderType::Market;
-    std::vector<TradeEvent> trades = book.add_order(buy_order);
+    auto trades = book.add_order(buy_order);
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades[0].qty, 5);
-    EXPECT_EQ(book.best_bid(), std::nullopt);
+    EXPECT_EQ(book.best_bid(), neforce::none);
     EXPECT_EQ(book.order_count(), 0u);
 }
 
@@ -166,12 +167,12 @@ TEST(NaiveOrderBookTest, CancelAndModifyQueuePriority) {
     sell_order.id = 2;
     sell_order.price = 105;
     book.add_order(sell_order);
-    ASSERT_EQ(book.best_ask(), 100);
+    ASSERT_EQ(book.best_ask().value(), 100);
 
     EXPECT_TRUE(book.cancel_order(1));
-    EXPECT_EQ(book.best_ask(), 105);
+    EXPECT_EQ(book.best_ask().value(), 105);
     EXPECT_TRUE(book.cancel_order(2));
-    EXPECT_EQ(book.best_ask(), std::nullopt);
+    EXPECT_EQ(book.best_ask(), neforce::none);
 
     // 价格不变减量
     sell_order.id = 1;
@@ -188,7 +189,7 @@ TEST(NaiveOrderBookTest, CancelAndModifyQueuePriority) {
     buy_order.qty = 5;
     buy_order.side = Side::Buy;
     buy_order.type = OrderType::Limit;
-    std::vector<TradeEvent> trades = book.add_order(buy_order);
+    auto trades = book.add_order(buy_order);
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades[0].maker_order_id, 1);
 
