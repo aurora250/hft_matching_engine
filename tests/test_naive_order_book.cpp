@@ -11,9 +11,7 @@ using namespace lob;
 
 std::random_device rd;
 std::mt19937_64 rng(rd());
-size_t get(size_t L, size_t R) {
-    return std::uniform_int_distribution<int>(L, R)(rng);
-}
+size_t get(size_t L, size_t R) { return std::uniform_int_distribution<int>(L, R)(rng); }
 
 TEST(NaiveOrderBookTest, EmptyAndBestQuotes) {
     NaiveOrderBook book;
@@ -22,7 +20,7 @@ TEST(NaiveOrderBookTest, EmptyAndBestQuotes) {
 
     size_t n = 100;
     Price bask = 10000, bbid = 1;
-    for(size_t i = 0; i < n; i++) {
+    for (size_t i = 0; i < n; i++) {
         Order order;
         order.id = i + 1;
         order.price = get(1, 10000);
@@ -33,9 +31,11 @@ TEST(NaiveOrderBookTest, EmptyAndBestQuotes) {
         bbid = std::max(bbid, order.price);
     }
     EXPECT_EQ(book.best_bid(), bbid);
-    for(size_t i = 0; i < n; i++) book.cancel_order(i + 1);
+    for (size_t i = 0; i < n; i++) {
+        book.cancel_order(i + 1);
+    }
 
-    for(size_t i = 0; i < n; i++) {
+    for (size_t i = 0; i < n; i++) {
         Order order;
         order.id = n + i + 1;
         order.price = get(1, 10000);
@@ -58,14 +58,14 @@ TEST(NaiveOrderBookTest, ExactAndPartialFillAtMakerPrice) {
     sell_order.type = OrderType::Limit;
     book.add_order(sell_order);
 
-    Order buy_order;    
+    Order buy_order;
     buy_order.id = 2;
     buy_order.price = 105;
     buy_order.qty = 6;
     buy_order.side = Side::Buy;
     buy_order.type = OrderType::Limit;
     std::vector<TradeEvent> trades = book.add_order(buy_order);
-    
+
     ASSERT_EQ(trades.size(), 1u);
     TradeEvent trade = trades[0];
     EXPECT_EQ(trade.price, 100);
@@ -83,7 +83,7 @@ TEST(NaiveOrderBookTest, FifoTimePriority) {
     sell_order.side = Side::Sell;
     sell_order.type = OrderType::Limit;
     book.add_order(sell_order);
-    
+
     sell_order.id = 2;
     book.add_order(sell_order);
 
@@ -109,7 +109,7 @@ TEST(NaiveOrderBookTest, MultiLevelSweepAndEmptyLevelCleanup) {
     sell_order.side = Side::Sell;
     sell_order.type = OrderType::Limit;
     book.add_order(sell_order);
-    
+
     sell_order.id = 2;
     sell_order.price = 101;
     book.add_order(sell_order);
@@ -152,7 +152,7 @@ TEST(NaiveOrderBookTest, MarketOrderDoesNotRest) {
 
 TEST(NaiveOrderBookTest, CancelAndModifyQueuePriority) {
     NaiveOrderBook book;
-    
+
     EXPECT_FALSE(book.cancel_order(1));
 
     Order sell_order;

@@ -6,6 +6,8 @@
 
 using lob::memory::FixedBlockMemoryPool;
 
+// TODO: 需要通过 gcov 进行分支覆盖率统计
+
 TEST(FixedBlockMemoryPoolTest, Alignment64Bytes) {
     constexpr std::size_t kCapacity = 16;
     constexpr std::size_t kAlign = 64;
@@ -21,7 +23,7 @@ TEST(FixedBlockMemoryPoolTest, Alignment64Bytes) {
         ptrs.push_back(p);
     }
 
-    for (void* p : ptrs) {
+    for (void* p: ptrs) {
         pool.deallocate(p);
     }
 }
@@ -32,7 +34,7 @@ TEST(FixedBlockMemoryPoolTest, ExhaustionReturnsNullptr) {
     FixedBlockMemoryPool<std::uint64_t, kCapicity, kAlign> pool;
     std::vector<void*> ptrs;
     ptrs.reserve(kCapicity);
-    for(std::size_t i = 0; i < kCapicity; i++) {
+    for (std::size_t i = 0; i < kCapicity; i++) {
         void* p = pool.allocate();
         ASSERT_NE(p, nullptr);
         EXPECT_EQ(reinterpret_cast<std::uintptr_t>(p) % kAlign, 0u);
@@ -54,13 +56,16 @@ TEST(FixedBlockMemoryPoolTest, LifoHotCacheReuse) {
 }
 
 namespace {
-struct TrackedObj {
-    inline static int alive_count = 0;
-    int value{0};
+    struct TrackedObj {
+        inline static int alive_count = 0;
+        int value{0};
 
-    explicit TrackedObj(int v) noexcept : value(v) { ++alive_count; }
-    ~TrackedObj() noexcept { --alive_count; }
-};
+        explicit TrackedObj(int v) noexcept :
+        value(v) {
+            ++alive_count;
+        }
+        ~TrackedObj() noexcept { --alive_count; }
+    };
 } // namespace
 
 TEST(FixedBlockMemoryPoolTest, ConstructAndDestroyLifecycle) {
@@ -88,10 +93,10 @@ TEST(FixedBlockMemoryPoolTest, SmallTypeNoCorruption) {
     constexpr std::size_t kCapicity = 8;
     FixedBlockMemoryPool<int, kCapicity> pool;
     std::vector<int*> p;
-    for(std::size_t i = 0; i < kCapicity; i++) {
+    for (std::size_t i = 0; i < kCapicity; i++) {
         p.push_back(pool.construct(static_cast<int>(i)));
     }
-    for(std::size_t i = 0; i < kCapicity; i++) {
+    for (std::size_t i = 0; i < kCapicity; i++) {
         ASSERT_NE(p[i], nullptr);
         EXPECT_EQ(*p[i], i);
     }

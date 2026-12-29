@@ -17,23 +17,21 @@ target_include_directories(lob_core INTERFACE
 )
 target_compile_features(lob_core INTERFACE cxx_std_20)
 
-# 开启严格告警（针对 GCC / Clang；如果是 MSVC 可用 /W4 /WX）
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(lob_core INTERFACE
+# 开启严格告警，没有支持 MSVC 的设计故仅保留 GNUC 配置
+target_compile_options(lob_core INTERFACE
         -Wall
         -Wextra
         -Wpedantic
         -Werror
-    )
-    # Release 模式下开启极速优化标志
-    target_compile_options(lob_core INTERFACE
-    $<$<CONFIG:Release>:-O3>
-    $<$<CONFIG:Release>:-march=native>
-    )
-endif()
+)
+# Release 模式下开启极速优化标志
+target_compile_options(lob_core INTERFACE
+        # O3 可能改变指令的排列和对齐方式，导致热点代码跨越缓存行或改变分支预测行为，在没有 benchmark 前回到 O2
+        $<$<CONFIG:Release>:-O2>
+        $<$<CONFIG:Release>:-march=native>
+)
 
-# 接入系统已装好的 GTest 并开启测试
-find_package(GTest REQUIRED)
-enable_testing()
+include(cmake/ClangFormat.cmake)
 
+add_subdirectory(benchmark)
 add_subdirectory(tests)
